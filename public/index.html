@@ -1313,7 +1313,6 @@ fn main():
     // =========================================================
     const state = {
       files: [
-        { name: "file.nova", content: "" },
         { name: "demo.nova", content: DEFAULT_CODE }
       ],
       activeIndex: 0,
@@ -1966,14 +1965,7 @@ fn main():
 
     renderTabs();
     updateEditorView();
-    loadSharedSnippetIfPresent().then(() => {
-      const demoIdx = state.files.findIndex((f) => f.name === "demo.nova");
-      if (demoIdx !== -1 && state.files[0].name === "file.nova") {
-        runAction(true, demoIdx);
-      } else {
-        runAction(true, state.activeIndex);
-      }
-    });
+    loadSharedSnippetIfPresent().then(() => runAction(true));
   </script>
 </body>
 </html>
