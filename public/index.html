@@ -159,10 +159,11 @@
     .workspace {
       flex: 1;
       display: flex;
-      flex-direction: column;
-      gap: 10px;
+      flex-direction: row;
+      gap: 0;
       padding: 10px 14px 14px;
       min-height: 0;
+      min-width: 0;
     }
 
     .panel {
@@ -173,16 +174,50 @@
       flex-direction: column;
       overflow: hidden;
       box-shadow: 0 0 24px rgba(0, 0, 0, 0.45);
+      min-height: 0;
     }
 
     .editor-panel {
-      flex: 1.45;
-      min-height: 220px;
+      flex: 0 0 58%;
+      min-width: 240px;
     }
 
     .terminal-panel {
-      flex: 1;
-      min-height: 160px;
+      flex: 1 1 0%;
+      min-width: 220px;
+    }
+
+    .resizer {
+      width: 12px;
+      flex: 0 0 12px;
+      cursor: col-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .resizer::before {
+      content: "";
+      width: 3px;
+      height: 44px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.35);
+      transition: background 0.15s ease, height 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .resizer:hover::before,
+    .resizer.dragging::before {
+      background: var(--gold-bright);
+      height: 68px;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+    }
+
+    body.resizing {
+      cursor: col-resize;
+      user-select: none;
     }
 
     /* Tabs */
@@ -472,6 +507,27 @@
       .status-pill { display: none; }
       .brand-title { display: none; }
     }
+
+    @media (max-width: 820px) {
+      .workspace {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .editor-panel {
+        flex: 1.35 1 0%;
+        width: auto !important;
+        min-width: 0;
+        min-height: 220px;
+      }
+      .terminal-panel {
+        flex: 1 1 0%;
+        min-width: 0;
+        min-height: 160px;
+      }
+      .resizer {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body>
@@ -500,8 +556,8 @@
 
   <input type="file" id="file-picker" accept=".nova,.txt" multiple hidden />
 
-  <main class="workspace">
-    <section class="panel editor-panel" aria-label="Nova Code Editor">
+  <main class="workspace" id="workspace">
+    <section class="panel editor-panel" id="editor-panel" aria-label="Nova Code Editor">
       <div class="tab-bar" id="tab-bar"></div>
       <div class="editor-body">
         <div class="gutter" id="gutter">1</div>
@@ -520,7 +576,16 @@
       </div>
     </section>
 
-    <section class="panel terminal-panel" aria-label="Nova Output Terminal">
+    <div
+      class="resizer"
+      id="workspace-resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize editor and output panels"
+      title="Drag to resize · Double-click to reset"
+    ></div>
+
+    <section class="panel terminal-panel" id="terminal-panel" aria-label="Nova Output Terminal">
       <div class="terminal-header">
         <div class="terminal-title">
           <span class="status-dot"></span>
@@ -1352,7 +1417,53 @@ fn main():
         state.files[filenameMode.index].name = name;
       }
       closeFilenameModal();
-      renderTabs();
+      // =========================================================
+    // Resizable Split Pane (Left Editor / Right Output)
+    // =========================================================
+    const workspaceEl = document.getElementById("workspace");
+    const editorPanelEl = document.getElementById("editor-panel");
+    const resizerEl = document.getElementById("workspace-resizer");
+    const DEFAULT_SPLIT_PCT = 58;
+
+    function applySplitPct(pct) {
+      const clamped = Math.min(80, Math.max(20, pct));
+      editorPanelEl.style.flex = `0 0 ${clamped}%`;
+      localStorage.setItem("nova_split_pct", String(clamped));
+    }
+
+    const savedSplit = parseFloat(localStorage.getItem("nova_split_pct"));
+    if (!Number.isNaN(savedSplit)) {
+      applySplitPct(savedSplit);
+    }
+
+    let isResizing = false;
+    resizerEl.addEventListener("pointerdown", (e) => {
+      isResizing = true;
+      resizerEl.classList.add("dragging");
+      document.body.classList.add("resizing");
+      resizerEl.setPointerCapture(e.pointerId);
+    });
+
+    resizerEl.addEventListener("pointermove", (e) => {
+      if (!isResizing) return;
+      const rect = workspaceEl.getBoundingClientRect();
+      const offsetX = e.clientX - rect.left;
+      const pct = (offsetX / rect.width) * 100;
+      applySplitPct(pct);
+    });
+
+    function stopResizing() {
+      if (!isResizing) return;
+      isResizing = false;
+      resizerEl.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+    }
+
+    resizerEl.addEventListener("pointerup", stopResizing);
+    resizerEl.addEventListener("pointercancel", stopResizing);
+    resizerEl.addEventListener("dblclick", () => applySplitPct(DEFAULT_SPLIT_PCT));
+
+    renderTabs();
       updateEditorView();
       codeInput.focus();
     }
@@ -1385,7 +1496,53 @@ fn main():
 
         tab.onclick = () => {
           state.activeIndex = idx;
-          renderTabs();
+          // =========================================================
+    // Resizable Split Pane (Left Editor / Right Output)
+    // =========================================================
+    const workspaceEl = document.getElementById("workspace");
+    const editorPanelEl = document.getElementById("editor-panel");
+    const resizerEl = document.getElementById("workspace-resizer");
+    const DEFAULT_SPLIT_PCT = 58;
+
+    function applySplitPct(pct) {
+      const clamped = Math.min(80, Math.max(20, pct));
+      editorPanelEl.style.flex = `0 0 ${clamped}%`;
+      localStorage.setItem("nova_split_pct", String(clamped));
+    }
+
+    const savedSplit = parseFloat(localStorage.getItem("nova_split_pct"));
+    if (!Number.isNaN(savedSplit)) {
+      applySplitPct(savedSplit);
+    }
+
+    let isResizing = false;
+    resizerEl.addEventListener("pointerdown", (e) => {
+      isResizing = true;
+      resizerEl.classList.add("dragging");
+      document.body.classList.add("resizing");
+      resizerEl.setPointerCapture(e.pointerId);
+    });
+
+    resizerEl.addEventListener("pointermove", (e) => {
+      if (!isResizing) return;
+      const rect = workspaceEl.getBoundingClientRect();
+      const offsetX = e.clientX - rect.left;
+      const pct = (offsetX / rect.width) * 100;
+      applySplitPct(pct);
+    });
+
+    function stopResizing() {
+      if (!isResizing) return;
+      isResizing = false;
+      resizerEl.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+    }
+
+    resizerEl.addEventListener("pointerup", stopResizing);
+    resizerEl.addEventListener("pointercancel", stopResizing);
+    resizerEl.addEventListener("dblclick", () => applySplitPct(DEFAULT_SPLIT_PCT));
+
+    renderTabs();
           updateEditorView();
         };
         if (state.files.length > 1) {
@@ -1397,7 +1554,53 @@ fn main():
             e.stopPropagation();
             state.files.splice(idx, 1);
             if (state.activeIndex >= state.files.length) state.activeIndex = state.files.length - 1;
-            renderTabs();
+            // =========================================================
+    // Resizable Split Pane (Left Editor / Right Output)
+    // =========================================================
+    const workspaceEl = document.getElementById("workspace");
+    const editorPanelEl = document.getElementById("editor-panel");
+    const resizerEl = document.getElementById("workspace-resizer");
+    const DEFAULT_SPLIT_PCT = 58;
+
+    function applySplitPct(pct) {
+      const clamped = Math.min(80, Math.max(20, pct));
+      editorPanelEl.style.flex = `0 0 ${clamped}%`;
+      localStorage.setItem("nova_split_pct", String(clamped));
+    }
+
+    const savedSplit = parseFloat(localStorage.getItem("nova_split_pct"));
+    if (!Number.isNaN(savedSplit)) {
+      applySplitPct(savedSplit);
+    }
+
+    let isResizing = false;
+    resizerEl.addEventListener("pointerdown", (e) => {
+      isResizing = true;
+      resizerEl.classList.add("dragging");
+      document.body.classList.add("resizing");
+      resizerEl.setPointerCapture(e.pointerId);
+    });
+
+    resizerEl.addEventListener("pointermove", (e) => {
+      if (!isResizing) return;
+      const rect = workspaceEl.getBoundingClientRect();
+      const offsetX = e.clientX - rect.left;
+      const pct = (offsetX / rect.width) * 100;
+      applySplitPct(pct);
+    });
+
+    function stopResizing() {
+      if (!isResizing) return;
+      isResizing = false;
+      resizerEl.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+    }
+
+    resizerEl.addEventListener("pointerup", stopResizing);
+    resizerEl.addEventListener("pointercancel", stopResizing);
+    resizerEl.addEventListener("dblclick", () => applySplitPct(DEFAULT_SPLIT_PCT));
+
+    renderTabs();
             updateEditorView();
           };
           tab.appendChild(close);
@@ -1507,7 +1710,53 @@ fn main():
         state.activeIndex = state.files.length - 1;
       }
       filePicker.value = "";
-      renderTabs();
+      // =========================================================
+    // Resizable Split Pane (Left Editor / Right Output)
+    // =========================================================
+    const workspaceEl = document.getElementById("workspace");
+    const editorPanelEl = document.getElementById("editor-panel");
+    const resizerEl = document.getElementById("workspace-resizer");
+    const DEFAULT_SPLIT_PCT = 58;
+
+    function applySplitPct(pct) {
+      const clamped = Math.min(80, Math.max(20, pct));
+      editorPanelEl.style.flex = `0 0 ${clamped}%`;
+      localStorage.setItem("nova_split_pct", String(clamped));
+    }
+
+    const savedSplit = parseFloat(localStorage.getItem("nova_split_pct"));
+    if (!Number.isNaN(savedSplit)) {
+      applySplitPct(savedSplit);
+    }
+
+    let isResizing = false;
+    resizerEl.addEventListener("pointerdown", (e) => {
+      isResizing = true;
+      resizerEl.classList.add("dragging");
+      document.body.classList.add("resizing");
+      resizerEl.setPointerCapture(e.pointerId);
+    });
+
+    resizerEl.addEventListener("pointermove", (e) => {
+      if (!isResizing) return;
+      const rect = workspaceEl.getBoundingClientRect();
+      const offsetX = e.clientX - rect.left;
+      const pct = (offsetX / rect.width) * 100;
+      applySplitPct(pct);
+    });
+
+    function stopResizing() {
+      if (!isResizing) return;
+      isResizing = false;
+      resizerEl.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+    }
+
+    resizerEl.addEventListener("pointerup", stopResizing);
+    resizerEl.addEventListener("pointercancel", stopResizing);
+    resizerEl.addEventListener("dblclick", () => applySplitPct(DEFAULT_SPLIT_PCT));
+
+    renderTabs();
       updateEditorView();
     };
 
@@ -1529,7 +1778,53 @@ fn main():
           row.onclick = () => {
             state.files.push({ name: item.filename, content: item.code });
             state.activeIndex = state.files.length - 1;
-            renderTabs();
+            // =========================================================
+    // Resizable Split Pane (Left Editor / Right Output)
+    // =========================================================
+    const workspaceEl = document.getElementById("workspace");
+    const editorPanelEl = document.getElementById("editor-panel");
+    const resizerEl = document.getElementById("workspace-resizer");
+    const DEFAULT_SPLIT_PCT = 58;
+
+    function applySplitPct(pct) {
+      const clamped = Math.min(80, Math.max(20, pct));
+      editorPanelEl.style.flex = `0 0 ${clamped}%`;
+      localStorage.setItem("nova_split_pct", String(clamped));
+    }
+
+    const savedSplit = parseFloat(localStorage.getItem("nova_split_pct"));
+    if (!Number.isNaN(savedSplit)) {
+      applySplitPct(savedSplit);
+    }
+
+    let isResizing = false;
+    resizerEl.addEventListener("pointerdown", (e) => {
+      isResizing = true;
+      resizerEl.classList.add("dragging");
+      document.body.classList.add("resizing");
+      resizerEl.setPointerCapture(e.pointerId);
+    });
+
+    resizerEl.addEventListener("pointermove", (e) => {
+      if (!isResizing) return;
+      const rect = workspaceEl.getBoundingClientRect();
+      const offsetX = e.clientX - rect.left;
+      const pct = (offsetX / rect.width) * 100;
+      applySplitPct(pct);
+    });
+
+    function stopResizing() {
+      if (!isResizing) return;
+      isResizing = false;
+      resizerEl.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+    }
+
+    resizerEl.addEventListener("pointerup", stopResizing);
+    resizerEl.addEventListener("pointercancel", stopResizing);
+    resizerEl.addEventListener("dblclick", () => applySplitPct(DEFAULT_SPLIT_PCT));
+
+    renderTabs();
             updateEditorView();
             historyModal.classList.remove("open");
           };
@@ -1569,13 +1864,105 @@ fn main():
         if (data.code) {
           state.files = [{ name: data.filename || "shared.nova", content: data.code }];
           state.activeIndex = 0;
-          renderTabs();
+          // =========================================================
+    // Resizable Split Pane (Left Editor / Right Output)
+    // =========================================================
+    const workspaceEl = document.getElementById("workspace");
+    const editorPanelEl = document.getElementById("editor-panel");
+    const resizerEl = document.getElementById("workspace-resizer");
+    const DEFAULT_SPLIT_PCT = 58;
+
+    function applySplitPct(pct) {
+      const clamped = Math.min(80, Math.max(20, pct));
+      editorPanelEl.style.flex = `0 0 ${clamped}%`;
+      localStorage.setItem("nova_split_pct", String(clamped));
+    }
+
+    const savedSplit = parseFloat(localStorage.getItem("nova_split_pct"));
+    if (!Number.isNaN(savedSplit)) {
+      applySplitPct(savedSplit);
+    }
+
+    let isResizing = false;
+    resizerEl.addEventListener("pointerdown", (e) => {
+      isResizing = true;
+      resizerEl.classList.add("dragging");
+      document.body.classList.add("resizing");
+      resizerEl.setPointerCapture(e.pointerId);
+    });
+
+    resizerEl.addEventListener("pointermove", (e) => {
+      if (!isResizing) return;
+      const rect = workspaceEl.getBoundingClientRect();
+      const offsetX = e.clientX - rect.left;
+      const pct = (offsetX / rect.width) * 100;
+      applySplitPct(pct);
+    });
+
+    function stopResizing() {
+      if (!isResizing) return;
+      isResizing = false;
+      resizerEl.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+    }
+
+    resizerEl.addEventListener("pointerup", stopResizing);
+    resizerEl.addEventListener("pointercancel", stopResizing);
+    resizerEl.addEventListener("dblclick", () => applySplitPct(DEFAULT_SPLIT_PCT));
+
+    renderTabs();
           updateEditorView();
         }
       } catch {
         // Ignore offline/local static preview
       }
     }
+
+    // =========================================================
+    // Resizable Split Pane (Left Editor / Right Output)
+    // =========================================================
+    const workspaceEl = document.getElementById("workspace");
+    const editorPanelEl = document.getElementById("editor-panel");
+    const resizerEl = document.getElementById("workspace-resizer");
+    const DEFAULT_SPLIT_PCT = 58;
+
+    function applySplitPct(pct) {
+      const clamped = Math.min(80, Math.max(20, pct));
+      editorPanelEl.style.flex = `0 0 ${clamped}%`;
+      localStorage.setItem("nova_split_pct", String(clamped));
+    }
+
+    const savedSplit = parseFloat(localStorage.getItem("nova_split_pct"));
+    if (!Number.isNaN(savedSplit)) {
+      applySplitPct(savedSplit);
+    }
+
+    let isResizing = false;
+    resizerEl.addEventListener("pointerdown", (e) => {
+      isResizing = true;
+      resizerEl.classList.add("dragging");
+      document.body.classList.add("resizing");
+      resizerEl.setPointerCapture(e.pointerId);
+    });
+
+    resizerEl.addEventListener("pointermove", (e) => {
+      if (!isResizing) return;
+      const rect = workspaceEl.getBoundingClientRect();
+      const offsetX = e.clientX - rect.left;
+      const pct = (offsetX / rect.width) * 100;
+      applySplitPct(pct);
+    });
+
+    function stopResizing() {
+      if (!isResizing) return;
+      isResizing = false;
+      resizerEl.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+    }
+
+    resizerEl.addEventListener("pointerup", stopResizing);
+    resizerEl.addEventListener("pointercancel", stopResizing);
+    resizerEl.addEventListener("dblclick", () => applySplitPct(DEFAULT_SPLIT_PCT));
 
     renderTabs();
     updateEditorView();
