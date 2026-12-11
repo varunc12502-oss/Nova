@@ -9,4 +9,4 @@ binding = "ASSETS"
 # Create via: npx wrangler kv namespace create NOVA_SNIPPETS
 [[kv_namespaces]]
 binding = "NOVA_SNIPPETS"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "674be4d43b554fee9ab4929d4e330a49"
