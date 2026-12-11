@@ -1,0 +1,23 @@
+fn calculate(a: float, b: float, op: int) -> float:
+    if op == 1:
+        return a + b
+    elif op == 2:
+        return a - b
+    elif op == 3:
+        return a * b
+    elif op == 4:
+        if b == 0.0:
+            print("Error: Division by zero")
+            return 0.0
+        return a / b
+    print("Error: Invalid operator code")
+    return 0.0
+
+fn main():
+    let x = 24.0
+    let y = 6.0
+
+    print(calculate(x, y, 1))   # 30.000000
+    print(calculate(x, y, 2))   # 18.000000
+    print(calculate(x, y, 3))   # 144.000000
+    print(calculate(x, y, 4))   # 4.000000

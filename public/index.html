@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova Programming Language</title>
+  <style>
+    :root {
+      --bg-app: #08090c;
+      --bg-panel: #0d0f14;
+      --bg-header: #0b0d11;
+      --bg-tab: #14171f;
+      --gold: #d4af37;
+      --gold-bright: #facc15;
+      --gold-dim: rgba(212, 175, 55, 0.45);
+      --gold-glow: rgba(212, 175, 55, 0.14);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --green-dot: #22c55e;
+      --red-err: #f87171;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 54px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--gold-dim);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .logo-box {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.04));
+      color: var(--gold-bright);
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px var(--gold-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: 10px;
+    }
+
+    .right-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      background: var(--bg-tab);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.1);
+    }
+
+    .btn-gold-outline {
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      background: rgba(212, 175, 55, 0.06);
+    }
+
+    .btn-gold-outline:hover {
+      background: rgba(212, 175, 55, 0.16);
+    }
+
+    .btn-gold-solid {
+      background: linear-gradient(135deg, var(--gold), #eab308);
+      color: #09090b;
+      border-color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    .btn-gold-solid:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      background: rgba(20, 23, 31, 0.8);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-dot);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+      flex-shrink: 0;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 14px 14px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .editor-panel {
+      flex: 1.45;
+      min-height: 220px;
+    }
+
+    .terminal-panel {
+      flex: 1;
+      min-height: 160px;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      height: 38px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--gold-dim);
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 6px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 5px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tab.active {
+      background: var(--bg-tab);
+      border-color: var(--gold-dim);
+      color: var(--gold-bright);
+    }
+
+    .tab-rename {
+      font-size: 11px;
+      line-height: 1;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0 2px;
+      opacity: 0.75;
+    }
+
+    .tab-rename:hover {
+      color: var(--gold-bright);
+      opacity: 1;
+    }
+
+    .tab-close {
+      font-size: 13px;
+      line-height: 1;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    .tab-close:hover {
+      color: var(--red-err);
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--gold-dim);
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .modal-input:focus {
+      border-color: var(--gold-bright);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .modal-err {
+      font-size: 12px;
+      color: var(--red-err);
+      min-height: 16px;
+    }
+
+    /* Code Editor */
+    .editor-body {
+      flex: 1;
+      display: flex;
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .gutter {
+      width: 52px;
+      padding: 14px 10px 14px 0;
+      background: #0a0c10;
+      border-right: 1px solid rgba(212, 175, 55, 0.18);
+      color: #64748b;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.6;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .editor-stack {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .code-highlight,
+    .code-input {
+      position: absolute;
+      inset: 0;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.6;
+      tab-size: 4;
+      white-space: pre;
+      overflow: auto;
+      border: none;
+      outline: none;
+    }
+
+    .code-highlight {
+      pointer-events: none;
+      color: var(--text-main);
+      z-index: 1;
+    }
+
+    .code-input {
+      background: transparent;
+      color: transparent;
+      caret-color: var(--gold-bright);
+      resize: none;
+      z-index: 2;
+    }
+
+    /* Syntax tokens */
+    .tok-kw { color: #facc15; font-weight: 600; }
+    .tok-type { color: #38bdf8; }
+    .tok-fn { color: #fbbf24; }
+    .tok-dir { color: #c084fc; font-weight: 600; }
+    .tok-str { color: #4ade80; }
+    .tok-num { color: #fb923c; }
+    .tok-op { color: #eab308; }
+    .tok-cmt { color: #64748b; font-style: italic; }
+
+    /* Terminal */
+    .terminal-header {
+      height: 36px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--gold-dim);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .terminal-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--gold-bright);
+      letter-spacing: 0.3px;
+    }
+
+    .terminal-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .terminal-output {
+      flex: 1;
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .out-cmd { color: var(--gold-bright); }
+    .out-info { color: var(--text-muted); }
+    .out-ok { color: #4ade80; }
+    .out-err { color: var(--red-err); }
+    .out-stdout { color: var(--text-main); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-panel);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-head {
+      padding: 12px 16px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--gold-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      color: var(--gold-bright);
+      font-size: 14px;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      background: var(--bg-tab);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .history-item:hover {
+      border-color: var(--gold);
+    }
+
+    .history-name {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--gold-bright);
+    }
+
+    .history-time {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 920px) {
+      .status-pill { display: none; }
+      .brand-title { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="logo-box" aria-hidden="true">N</div>
+      <span class="brand-title">Nova Programming Language</span>
+      <div class="nav-actions">
+        <button class="btn" id="btn-import" type="button">Import Files</button>
+        <button class="btn" id="btn-new" type="button">New File</button>
+        <button class="btn" id="btn-history" type="button">History</button>
+      </div>
+    </div>
+
+    <div class="right-actions">
+      <button class="btn btn-gold-solid" id="btn-run" type="button" title="Ctrl+Enter">Run</button>
+      <button class="btn btn-gold-outline" id="btn-compile" type="button">Compile</button>
+      <button class="btn" id="btn-share" type="button">Share</button>
+      <button class="btn" id="btn-restart" type="button">Restart Session</button>
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>Nova compiler connected</span>
+      </div>
+    </div>
+  </header>
+
+  <input type="file" id="file-picker" accept=".nova,.txt" multiple hidden />
+
+  <main class="workspace">
+    <section class="panel editor-panel" aria-label="Nova Code Editor">
+      <div class="tab-bar" id="tab-bar"></div>
+      <div class="editor-body">
+        <div class="gutter" id="gutter">1</div>
+        <div class="editor-stack">
+          <pre class="code-highlight" id="code-highlight" aria-hidden="true"></pre>
+          <textarea
+            class="code-input"
+            id="code-input"
+            placeholder="# Write your Nova code here... (e.g. fn main():)"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            aria-label="Nova source code"
+          ></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel terminal-panel" aria-label="Nova Output Terminal">
+      <div class="terminal-header">
+        <div class="terminal-title">
+          <span class="status-dot"></span>
+          <span>Output</span>
+        </div>
+        <div class="terminal-meta" id="terminal-meta">Ready</div>
+      </div>
+      <div class="terminal-output" id="terminal-output"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="history-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <span>Session History</span>
+        <button class="btn" id="btn-close-history" type="button">Close</button>
+      </div>
+      <div class="modal-body" id="history-list"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="filename-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="filename-modal-title">New Nova File</span>
+        <button class="btn" id="btn-close-filename" type="button">Close</button>
+      </div>
+      <div class="modal-body">
+        <input
+          type="text"
+          class="modal-input"
+          id="filename-input"
+          placeholder="e.g. my_program.nova"
+          autocomplete="off"
+        />
+        <div class="modal-err" id="filename-err"></div>
+        <div class="modal-actions">
+          <button class="btn" id="btn-cancel-filename" type="button">Cancel</button>
+          <button class="btn btn-gold-solid" id="btn-confirm-filename" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CODE = `# Compute dot product of two 4D embedding vectors
+fn dot_product(v1: vec[4], v2: vec[4]) -> float:
+    let dot = 0.0
+    @parallel
+    for i in 0..4:
+        dot += v1[i] * v2[i]
+    return dot
+
+# Normalize a vector to unit length
+fn normalize(v: vec[4]) -> vec[4]:
+    let mag = sqrt(dot_product(v, v))
+    return v / mag
+
+# Simple arithmetic calculator
+fn calculate(a: float, b: float, op: int) -> float:
+    if op == 1:
+        return a + b
+    elif op == 2:
+        return a - b
+    elif op == 3:
+        return a * b
+    elif op == 4:
+        if b == 0.0:
+            print("Error: Division by zero")
+            return 0.0
+        return a / b
+    return 0.0
+
+fn main():
+    print("--- Nova AI Vector Similarity ---")
+
+    let query: vec[4] = [0.85, 0.12, 0.64, 0.38]
+    let doc: vec[4]   = [0.79, 0.15, 0.58, 0.42]
+
+    let similarity = query |> normalize() |> dot_product(normalize(doc))
+    print("Cosine Similarity Score:")
+    print(similarity)
+
+    print("--- Nova Arithmetic Calculator ---")
+    let x = 24.0
+    let y = 6.0
+    print(calculate(x, y, 1))
+    print(calculate(x, y, 2))
+    print(calculate(x, y, 3))
+    print(calculate(x, y, 4))`;
+
+    // =========================================================
+    // Real-Time Nova Compiler & AST Evaluator
+    // =========================================================
+    class NovaError extends Error {
+      constructor(message, line) {
+        super(line ? `Line ${line}: ${message}` : message);
+        this.line = line;
+      }
+    }
+
+    function stripComment(line) {
+      let inStr = false;
+      let esc = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (esc) { esc = false; continue; }
+        if (ch === "\\" && inStr) { esc = true; continue; }
+        if (ch === '"') { inStr = !inStr; continue; }
+        if (ch === "#" && !inStr) return line.slice(0, i).trimEnd();
+      }
+      return line.trimEnd();
+    }
+
+    function splitTopLevel(text, sep) {
+      const parts = [];
+      let depth = 0, inStr = false, esc = false, start = 0;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (esc) { esc = false; continue; }
+        if (ch === "\\" && inStr) { esc = true; continue; }
+        if (ch === '"') { inStr = !inStr; continue; }
+        if (!inStr) {
+          if (ch === "(" || ch === "[") depth++;
+          else if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1);
+          else if (depth === 0 && text.slice(i, i + sep.length) === sep) {
+            parts.push(text.slice(start, i).trim());
+            i += sep.length - 1;
+            start = i + 1;
+          }
+        }
+      }
+      parts.push(text.slice(start).trim());
+      return parts;
+    }
+
+    function parseType(raw, line) {
+      const t = raw.trim();
+      const vm = t.match(/^vec\[(\d+)\]$/);
+      if (vm) return { kind: "vec", size: parseInt(vm[1], 10) };
+      if (["int", "float", "str", "bool", "void"].includes(t)) return { kind: t, size: 0 };
+      throw new NovaError(`Unknown type '${t}'`, line);
+    }
+
+    function tokenizeExpr(expr, line) {
+      const tokens = [];
+      let i = 0;
+      while (i < expr.length) {
+        const ch = expr[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        if (ch === '"') {
+          let val = "", esc = false;
+          i++;
+          while (i < expr.length) {
+            const c = expr[i++];
+            if (esc) { val += c; esc = false; }
+            else if (c === "\\") esc = true;
+            else if (c === '"') break;
+            else val += c;
+          }
+          tokens.push({ type: "str", value: val, line });
+          continue;
+        }
+        const two = expr.slice(i, i + 2);
+        if (["|>", "==", "!=", ">=", "<="].includes(two)) {
+          tokens.push({ type: "op", value: two, line });
+          i += 2;
+          continue;
+        }
+        if ("+-*/%<>()[].,".includes(ch)) {
+          tokens.push({ type: "op", value: ch, line });
+          i++;
+          continue;
+        }
+        if (/\d/.test(ch) || (ch === "." && /\d/.test(expr[i + 1] || ""))) {
+          let num = "";
+          while (i < expr.length && /[\d.]/.test(expr[i])) num += expr[i++];
+          tokens.push({ type: "num", value: Number(num), isFloat: num.includes("."), line });
+          continue;
+        }
+        if (/[A-Za-z_]/.test(ch)) {
+          let id = "";
+          while (i < expr.length && /[A-Za-z0-9_]/.test(expr[i])) id += expr[i++];
+          if (id === "true" || id === "false") {
+            tokens.push({ type: "bool", value: id === "true", line });
+          } else if (id === "and" || id === "or" || id === "not") {
+            tokens.push({ type: "op", value: id, line });
+          } else {
+            tokens.push({ type: "id", value: id, line });
+          }
+          continue;
+        }
+        throw new NovaError(`Unexpected character '${ch}'`, line);
+      }
+      return tokens;
+    }
+
+    function parseExpr(exprStr, line) {
+      const tokens = tokenizeExpr(exprStr, line);
+      let pos = 0;
+      const peek = () => tokens[pos];
+      const consume = () => tokens[pos++];
+
+      function parsePipe() {
+        let left = parseOr();
+        while (peek() && peek().type === "op" && peek().value === "|>") {
+          consume();
+          const right = parseOr();
+          if (right.kind !== "call") {
+            throw new NovaError("Right-hand side of '|>' must be a function call", line);
+          }
+          left = { kind: "call", name: right.name, args: [left, ...right.args], line };
+        }
+        return left;
+      }
+
+      function parseOr() {
+        let left = parseAnd();
+        while (peek() && peek().type === "op" && peek().value === "or") {
+          const op = consume().value;
+          left = { kind: "bin", op, left, right: parseAnd(), line };
+        }
+        return left;
+      }
+
+      function parseAnd() {
+        let left = parseCmp();
+        while (peek() && peek().type === "op" && peek().value === "and") {
+          const op = consume().value;
+          left = { kind: "bin", op, left, right: parseCmp(), line };
+        }
+        return left;
+      }
+
+      function parseCmp() {
+        let left = parseAdd();
+        while (peek() && peek().type === "op" && ["==", "!=", ">=", "<=", ">", "<"].includes(peek().value)) {
+          const op = consume().value;
+          left = { kind: "bin", op, left, right: parseAdd(), line };
+        }
+        return left;
+      }
+
+      function parseAdd() {
+        let left = parseMul();
+        while (peek() && peek().type === "op" && (peek().value === "+" || peek().value === "-")) {
+          const op = consume().value;
+          left = { kind: "bin", op, left, right: parseMul(), line };
+        }
+        return left;
+      }
+
+      function parseMul() {
+        let left = parseUnary();
+        while (peek() && peek().type === "op" && ["*", "/", "%"].includes(peek().value)) {
+          const op = consume().value;
+          left = { kind: "bin", op, left, right: parseUnary(), line };
+        }
+        return left;
+      }
+
+      function parseUnary() {
+        if (peek() && peek().type === "op" && (peek().value === "-" || peek().value === "not")) {
+          const op = consume().value;
+          return { kind: "unary", op, expr: parseUnary(), line };
+        }
+        return parsePostfix();
+      }
+
+      function parsePostfix() {
+        let node = parsePrimary();
+        while (peek() && peek().type === "op") {
+          if (peek().value === "(" && node.kind === "var") {
+            consume();
+            const args = [];
+            if (!(peek() && peek().value === ")")) {
+              while (true) {
+                args.push(parsePipe());
+                if (peek() && peek().value === ",") consume();
+                else break;
+              }
+            }
+            if (!peek() || peek().value !== ")") throw new NovaError("Expected ')'", line);
+            consume();
+            node = { kind: "call", name: node.name, args, line };
+          } else if (peek().value === "[") {
+            consume();
+            const idx = parsePipe();
+            if (!peek() || peek().value !== "]") throw new NovaError("Expected ']'", line);
+            consume();
+            node = { kind: "index", target: node, index: idx, line };
+          } else {
+            break;
+          }
+        }
+        return node;
+      }
+
+      function parsePrimary() {
+        const tok = peek();
+        if (!tok) throw new NovaError("Unexpected end of expression", line);
+        if (tok.type === "num") {
+          consume();
+          return { kind: "lit", valType: tok.isFloat ? "float" : "int", value: tok.value, line };
+        }
+        if (tok.type === "str") {
+          consume();
+          return { kind: "lit", valType: "str", value: tok.value, line };
+        }
+        if (tok.type === "bool") {
+          consume();
+          return { kind: "lit", valType: "bool", value: tok.value, line };
+        }
+        if (tok.type === "id") {
+          consume();
+          return { kind: "var", name: tok.value, line };
+        }
+        if (tok.type === "op" && tok.value === "(") {
+          consume();
+          const inner = parsePipe();
+          if (!peek() || peek().value !== ")") throw new NovaError("Expected ')'", line);
+          consume();
+          return inner;
+        }
+        if (tok.type === "op" && tok.value === "[") {
+          consume();
+          const items = [];
+          if (!(peek() && peek().value === "]")) {
+            while (true) {
+              items.push(parsePipe());
+              if (peek() && peek().value === ",") consume();
+              else break;
+            }
+          }
+          if (!peek() || peek().value !== "]") throw new NovaError("Expected ']'", line);
+          consume();
+          return { kind: "vec", items, line };
+        }
+        throw new NovaError(`Unexpected token '${tok.value}'`, line);
+      }
+
+      const ast = parsePipe();
+      if (pos < tokens.length) {
+        throw new NovaError(`Unexpected token '${tokens[pos].value}'`, line);
+      }
+      return ast;
+    }
+
+    function compileNova(source) {
+      const rawLines = source.split(/\r?\n/);
+      const items = [];
+      for (let idx = 0; idx < rawLines.length; idx++) {
+        const clean = stripComment(rawLines[idx]);
+        if (!clean.trim()) continue;
+        const indent = clean.length - clean.trimStart().length;
+        items.push({ line: idx + 1, indent, stmt: clean.trim() });
+      }
+
+      let cursor = 0;
+      function parseBlock(minIndent) {
+        const stmts = [];
+        let pendingParallel = false;
+        while (cursor < items.length) {
+          const item = items[cursor];
+          if (item.indent < minIndent) break;
+          if (item.stmt === "@parallel") {
+            pendingParallel = true;
+            cursor++;
+            continue;
+          }
+          if (item.stmt.startsWith("elif ") || item.stmt === "else:") {
+            break;
+          }
+
+          if (item.stmt.startsWith("fn ")) {
+            if (pendingParallel) throw new NovaError("@parallel must precede a 'for' loop", item.line);
+            const m = item.stmt.match(/^fn\s+([A-Za-z_]\w*)\((.*?)\)(?:\s*->\s*([A-Za-z0-9_\[\]]+))?\s*:$/);
+            if (!m) throw new NovaError(`Invalid function header: ${item.stmt}`, item.line);
+            const [, name, paramsRaw, retRaw] = m;
+            const params = [];
+            if (paramsRaw.trim()) {
+              for (const p of splitTopLevel(paramsRaw, ",")) {
+                const pm = p.match(/^([A-Za-z_]\w*)\s*:\s*([A-Za-z0-9_\[\]]+)$/);
+                if (!pm) throw new NovaError(`Invalid parameter '${p}'`, item.line);
+                params.push({ name: pm[1], type: parseType(pm[2], item.line) });
+              }
+            }
+            const retType = retRaw ? parseType(retRaw, item.line) : { kind: "void", size: 0 };
+            cursor++;
+            const body = parseBlock(item.indent + 1);
+            stmts.push({ kind: "fn", name, params, retType, body, line: item.line });
+            continue;
+          }
+
+          if (item.stmt.startsWith("for ")) {
+            const m = item.stmt.match(/^for\s+([A-Za-z_]\w*)\s+in\s+(.+?)\.\.(.+?):$/);
+            if (!m) throw new NovaError(`Invalid for-range syntax: ${item.stmt}`, item.line);
+            cursor++;
+            const body = parseBlock(item.indent + 1);
+            stmts.push({
+              kind: "for",
+              varName: m[1],
+              start: parseExpr(m[2], item.line),
+              end: parseExpr(m[3], item.line),
+              parallel: pendingParallel,
+              body,
+              line: item.line
+            });
+            pendingParallel = false;
+            continue;
+          }
+
+          if (pendingParallel) {
+            throw new NovaError("@parallel must be placed directly above a 'for' loop", item.line);
+          }
+
+          if (item.stmt.startsWith("if ") && item.stmt.endsWith(":")) {
+            const branches = [];
+            branches.push({
+              cond: parseExpr(item.stmt.slice(3, -1), item.line),
+              body: (cursor++, parseBlock(item.indent + 1))
+            });
+            while (cursor < items.length && items[cursor].indent === item.indent) {
+              const next = items[cursor];
+              if (next.stmt.startsWith("elif ") && next.stmt.endsWith(":")) {
+                cursor++;
+                branches.push({
+                  cond: parseExpr(next.stmt.slice(5, -1), next.line),
+                  body: parseBlock(item.indent + 1)
+                });
+              } else if (next.stmt === "else:") {
+                cursor++;
+                branches.push({
+                  cond: null,
+                  body: parseBlock(item.indent + 1)
+                });
+                break;
+              } else {
+                break;
+              }
+            }
+            stmts.push({ kind: "if", branches, line: item.line });
+            continue;
+          }
+
+          const letM = item.stmt.match(/^let\s+([A-Za-z_]\w*)(?:\s*:\s*([A-Za-z0-9_\[\]]+))?\s*=\s*(.+)$/);
+          if (letM) {
+            cursor++;
+            stmts.push({
+              kind: "let",
+              name: letM[1],
+              type: letM[2] ? parseType(letM[2], item.line) : null,
+              expr: parseExpr(letM[3], item.line),
+              line: item.line
+            });
+            continue;
+          }
+
+          if (item.stmt === "return" || item.stmt.startsWith("return ")) {
+            cursor++;
+            stmts.push({
+              kind: "return",
+              expr: item.stmt === "return" ? null : parseExpr(item.stmt.slice(7), item.line),
+              line: item.line
+            });
+            continue;
+          }
+
+          const augM = item.stmt.match(/^([A-Za-z_]\w*(?:\[.+?\])?)\s*(\+=|-=|\*=|\/=)\s*(.+)$/);
+          if (augM) {
+            cursor++;
+            stmts.push({
+              kind: "aug",
+              target: parseExpr(augM[1], item.line),
+              op: augM[2],
+              expr: parseExpr(augM[3], item.line),
+              line: item.line
+            });
+            continue;
+          }
+
+          const assignM = item.stmt.match(/^([A-Za-z_]\w*(?:\[.+?\])?)\s*=\s*(.+)$/);
+          if (assignM) {
+            cursor++;
+            stmts.push({
+              kind: "assign",
+              target: parseExpr(assignM[1], item.line),
+              expr: parseExpr(assignM[2], item.line),
+              line: item.line
+            });
+            continue;
+          }
+
+          cursor++;
+          stmts.push({ kind: "expr", expr: parseExpr(item.stmt, item.line), line: item.line });
+        }
+        return stmts;
+      }
+
+      const program = parseBlock(0);
+      const functions = new Map();
+      for (const node of program) {
+        if (node.kind === "fn") functions.set(node.name, node);
+      }
+      if (!functions.has("main")) {
+        throw new NovaError("Program must define an entry point 'fn main():'", 1);
+      }
+
+      // Lightweight static type-check pass
+      const builtins = new Set(["print", "sqrt", "abs", "min", "max", "pow", "sin", "cos", "exp", "log"]);
+      function checkExpr(node, env) {
+        if (node.kind === "lit") return { kind: node.valType, size: 0 };
+        if (node.kind === "vec") return { kind: "vec", size: node.items.length };
+        if (node.kind === "var") {
+          if (!env.has(node.name)) throw new NovaError(`Undefined variable '${node.name}'`, node.line);
+          return env.get(node.name);
+        }
+        if (node.kind === "index") {
+          const t = checkExpr(node.target, env);
+          checkExpr(node.index, env);
+          if (t.kind !== "vec") throw new NovaError("Indexing requires a vec[N] value", node.line);
+          return { kind: "float", size: 0 };
+        }
+        if (node.kind === "unary") return checkExpr(node.expr, env);
+        if (node.kind === "bin") {
+          const lt = checkExpr(node.left, env);
+          const rt = checkExpr(node.right, env);
+          if (["==", "!=", ">=", "<=", ">", "<", "and", "or"].includes(node.op)) return { kind: "bool", size: 0 };
+          if (lt.kind === "vec" && rt.kind === "vec" && lt.size !== rt.size) {
+            throw new NovaError(`Vector dimension mismatch: vec[${lt.size}] vs vec[${rt.size}]`, node.line);
+          }
+          if (lt.kind === "vec") return lt;
+          if (rt.kind === "vec") return rt;
+          if (node.op === "/" || lt.kind === "float" || rt.kind === "float") return { kind: "float", size: 0 };
+          return { kind: "int", size: 0 };
+        }
+        if (node.kind === "call") {
+          for (const a of node.args) checkExpr(a, env);
+          if (builtins.has(node.name)) {
+            if (node.name === "print") return { kind: "void", size: 0 };
+            return { kind: "float", size: 0 };
+          }
+          const fn = functions.get(node.name);
+          if (!fn) throw new NovaError(`Undefined function '${node.name}'`, node.line);
+          if (node.args.length !== fn.params.length) {
+            throw new NovaError(`Function '${node.name}' expects ${fn.params.length} args, got ${node.args.length}`, node.line);
+          }
+          return fn.retType;
+        }
+        return { kind: "float", size: 0 };
+      }
+
+      function checkBlock(stmts, env) {
+        for (const s of stmts) {
+          if (s.kind === "let") {
+            const inferred = checkExpr(s.expr, env);
+            if (s.type && s.type.kind === "vec" && inferred.kind === "vec" && s.type.size !== inferred.size) {
+              throw new NovaError(`Cannot assign vec[${inferred.size}] to vec[${s.type.size}]`, s.line);
+            }
+            env.set(s.name, s.type || inferred);
+          } else if (s.kind === "for") {
+            checkExpr(s.start, env);
+            checkExpr(s.end, env);
+            const inner = new Map(env);
+            inner.set(s.varName, { kind: "int", size: 0 });
+            checkBlock(s.body, inner);
+          } else if (s.kind === "if") {
+            for (const b of s.branches) {
+              if (b.cond) checkExpr(b.cond, env);
+              checkBlock(b.body, new Map(env));
+            }
+          } else if (s.kind === "return" && s.expr) {
+            checkExpr(s.expr, env);
+          } else if (s.kind === "aug" || s.kind === "assign") {
+            checkExpr(s.target, env);
+            checkExpr(s.expr, env);
+          } else if (s.kind === "expr") {
+            checkExpr(s.expr, env);
+          }
+        }
+      }
+
+      for (const fn of functions.values()) {
+        const env = new Map();
+        for (const p of fn.params) env.set(p.name, p.type);
+        checkBlock(fn.body, env);
+      }
+
+      return { functions };
+    }
+
+    function executeNova(compiled) {
+      const stdout = [];
+      const { functions } = compiled;
+      const RETURN_SIGNAL = Symbol("return");
+
+      function formatValue(val) {
+        if (Array.isArray(val)) {
+          return "[" + val.map((n) => Number(n).toFixed(6)).join(", ") + "]";
+        }
+        if (typeof val === "number" && !Number.isInteger(val)) {
+          return Number(val).toFixed(6);
+        }
+        return String(val);
+      }
+
+      function evalExpr(node, env) {
+        if (node.kind === "lit") return node.value;
+        if (node.kind === "vec") return node.items.map((it) => evalExpr(it, env));
+        if (node.kind === "var") return env.get(node.name);
+        if (node.kind === "index") {
+          const target = evalExpr(node.target, env);
+          const idx = Math.trunc(evalExpr(node.index, env));
+          if (idx < 0 || idx >= target.length) {
+            throw new NovaError(`Vector index ${idx} out of bounds for vec[${target.length}]`, node.line);
+          }
+          return target[idx];
+        }
+        if (node.kind === "unary") {
+          const v = evalExpr(node.expr, env);
+          if (node.op === "-") return Array.isArray(v) ? v.map((x) => -x) : -v;
+          if (node.op === "not") return !v;
+        }
+        if (node.kind === "bin") {
+          const l = evalExpr(node.left, env);
+          const r = evalExpr(node.right, env);
+          const applyOp = (a, b) => {
+            switch (node.op) {
+              case "+": return a + b;
+              case "-": return a - b;
+              case "*": return a * b;
+              case "/":
+                if (b === 0) throw new NovaError("Division by zero", node.line);
+                return a / b;
+              case "%": return a % b;
+              case "==": return a === b;
+              case "!=": return a !== b;
+              case ">": return a > b;
+              case "<": return a < b;
+              case ">=": return a >= b;
+              case "<=": return a <= b;
+              case "and": return Boolean(a && b);
+              case "or": return Boolean(a || b);
+            }
+          };
+          if (Array.isArray(l) && Array.isArray(r)) return l.map((v, i) => applyOp(v, r[i]));
+          if (Array.isArray(l)) return l.map((v) => applyOp(v, r));
+          if (Array.isArray(r)) return r.map((v) => applyOp(l, v));
+          return applyOp(l, r);
+        }
+        if (node.kind === "call") {
+          const args = node.args.map((a) => evalExpr(a, env));
+          switch (node.name) {
+            case "print": stdout.push(args.map(formatValue).join(" ")); return 0;
+            case "sqrt": return Math.sqrt(args[0]);
+            case "abs": return Math.abs(args[0]);
+            case "min": return Math.min(args[0], args[1]);
+            case "max": return Math.max(args[0], args[1]);
+            case "pow": return Math.pow(args[0], args[1]);
+            case "sin": return Math.sin(args[0]);
+            case "cos": return Math.cos(args[0]);
+            case "exp": return Math.exp(args[0]);
+            case "log": return Math.log(args[0]);
+          }
+          const fn = functions.get(node.name);
+          const fnEnv = new Map();
+          fn.params.forEach((p, idx) => fnEnv.set(p.name, Array.isArray(args[idx]) ? [...args[idx]] : args[idx]));
+          const res = execBlock(fn.body, fnEnv);
+          if (res && res.signal === RETURN_SIGNAL) return res.value;
+          return 0;
+        }
+      }
+
+      function execBlock(stmts, env) {
+        for (const s of stmts) {
+          if (s.kind === "let") {
+            env.set(s.name, evalExpr(s.expr, env));
+          } else if (s.kind === "return") {
+            return { signal: RETURN_SIGNAL, value: s.expr ? evalExpr(s.expr, env) : 0 };
+          } else if (s.kind === "expr") {
+            evalExpr(s.expr, env);
+          } else if (s.kind === "assign" || s.kind === "aug") {
+            const rhs = evalExpr(s.expr, env);
+            const compute = (cur) => {
+              if (s.kind === "assign") return rhs;
+              if (s.op === "+=") return cur + rhs;
+              if (s.op === "-=") return cur - rhs;
+              if (s.op === "*=") return cur * rhs;
+              if (s.op === "/=") return cur / rhs;
+            };
+            if (s.target.kind === "var") {
+              env.set(s.target.name, compute(env.get(s.target.name)));
+            } else if (s.target.kind === "index") {
+              const vec = env.get(s.target.target.name);
+              const idx = Math.trunc(evalExpr(s.target.index, env));
+              vec[idx] = compute(vec[idx]);
+            }
+          } else if (s.kind === "for") {
+            const start = Math.trunc(evalExpr(s.start, env));
+            const end = Math.trunc(evalExpr(s.end, env));
+            for (let i = start; i < end; i++) {
+              env.set(s.varName, i);
+              const res = execBlock(s.body, env);
+              if (res && res.signal === RETURN_SIGNAL) return res;
+            }
+          } else if (s.kind === "if") {
+            for (const b of s.branches) {
+              if (b.cond === null || evalExpr(b.cond, env)) {
+                const res = execBlock(b.body, env);
+                if (res && res.signal === RETURN_SIGNAL) return res;
+                break;
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      execBlock(functions.get("main").body, new Map());
+      return stdout;
+    }
+
+    // =========================================================
+    // IDE State, Syntax Highlighting & UI Wiring
+    // =========================================================
+    const state = {
+      files: [
+        { name: "file.nova", content: "" },
+        { name: "demo.nova", content: DEFAULT_CODE }
+      ],
+      activeIndex: 0,
+      history: JSON.parse(localStorage.getItem("nova_history") || "[]")
+    };
+
+    const tabBar = document.getElementById("tab-bar");
+    const codeInput = document.getElementById("code-input");
+    const codeHighlight = document.getElementById("code-highlight");
+    const gutter = document.getElementById("gutter");
+    const termOut = document.getElementById("terminal-output");
+    const termMeta = document.getElementById("terminal-meta");
+    const filePicker = document.getElementById("file-picker");
+    const historyModal = document.getElementById("history-modal");
+    const historyList = document.getElementById("history-list");
+    const filenameModal = document.getElementById("filename-modal");
+    const filenameModalTitle = document.getElementById("filename-modal-title");
+    const filenameInput = document.getElementById("filename-input");
+    const filenameErr = document.getElementById("filename-err");
+    let filenameMode = { type: "new", index: -1 };
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightNova(code) {
+      const tokenRe = /(#.*$)|("(?:\\.|[^"\\])*")|(@parallel)|(\|>)|\b(fn|let|if|elif|else|for|in|return|and|or|not|true|false)\b|\b(int|float|str|bool|void|vec)\b|\b(print|sqrt|abs|min|max|pow|sin|cos|exp|log)\b|\b(\d+(?:\.\d+)?)\b/gm;
+      let out = "";
+      let last = 0;
+      for (const m of code.matchAll(tokenRe)) {
+        out += escapeHtml(code.slice(last, m.index));
+        const text = escapeHtml(m[0]);
+        if (m[1]) out += `<span class="tok-cmt">${text}</span>`;
+        else if (m[2]) out += `<span class="tok-str">${text}</span>`;
+        else if (m[3]) out += `<span class="tok-dir">${text}</span>`;
+        else if (m[4]) out += `<span class="tok-op">${text}</span>`;
+        else if (m[5]) out += `<span class="tok-kw">${text}</span>`;
+        else if (m[6]) out += `<span class="tok-type">${text}</span>`;
+        else if (m[7]) out += `<span class="tok-fn">${text}</span>`;
+        else if (m[8]) out += `<span class="tok-num">${text}</span>`;
+        last = m.index + m[0].length;
+      }
+      out += escapeHtml(code.slice(last));
+      return out + (code.endsWith("\n") ? " " : "");
+    }
+
+    function updateEditorView() {
+      const file = state.files[state.activeIndex];
+      const val = file.content;
+      if (codeInput.value !== val) codeInput.value = val;
+      codeHighlight.innerHTML = highlightNova(val);
+      const lineCount = val.split("\n").length;
+      gutter.innerHTML = Array.from({ length: lineCount }, (_, i) => i + 1).join("<br>");
+    }
+
+    function openFilenameModal(mode, index = -1) {
+      filenameMode = { type: mode, index };
+      filenameErr.textContent = "";
+      if (mode === "new") {
+        filenameModalTitle.textContent = "Create New Nova File";
+        filenameInput.value = "";
+        document.getElementById("btn-confirm-filename").textContent = "Create";
+      } else {
+        filenameModalTitle.textContent = "Rename File";
+        filenameInput.value = state.files[index].name;
+        document.getElementById("btn-confirm-filename").textContent = "Rename";
+      }
+      filenameModal.classList.add("open");
+      setTimeout(() => {
+        filenameInput.focus();
+        filenameInput.select();
+      }, 20);
+    }
+
+    function closeFilenameModal() {
+      filenameModal.classList.remove("open");
+    }
+
+    function submitFilenameModal() {
+      let name = filenameInput.value.trim();
+      if (!name) {
+        filenameErr.textContent = "Please enter a file name.";
+        return;
+      }
+      if (!name.includes(".")) {
+        name += ".nova";
+      }
+      const duplicateIdx = state.files.findIndex((f) => f.name === name);
+      if (filenameMode.type === "new") {
+        if (duplicateIdx !== -1) {
+          filenameErr.textContent = `A file named '${name}' is already open.`;
+          return;
+        }
+        state.files.push({ name, content: "" });
+        state.activeIndex = state.files.length - 1;
+      } else {
+        if (duplicateIdx !== -1 && duplicateIdx !== filenameMode.index) {
+          filenameErr.textContent = `A file named '${name}' is already open.`;
+          return;
+        }
+        state.files[filenameMode.index].name = name;
+      }
+      closeFilenameModal();
+      renderTabs();
+      updateEditorView();
+      codeInput.focus();
+    }
+
+    function renderTabs() {
+      tabBar.innerHTML = "";
+      state.files.forEach((f, idx) => {
+        const tab = document.createElement("div");
+        tab.className = "tab" + (idx === state.activeIndex ? " active" : "");
+        tab.title = "Double-click to rename";
+
+        const label = document.createElement("span");
+        label.textContent = f.name;
+        label.ondblclick = (e) => {
+          e.stopPropagation();
+          openFilenameModal("rename", idx);
+        };
+        tab.appendChild(label);
+
+        const renameBtn = document.createElement("button");
+        renameBtn.className = "tab-rename";
+        renameBtn.type = "button";
+        renameBtn.title = "Rename file";
+        renameBtn.textContent = "✎";
+        renameBtn.onclick = (e) => {
+          e.stopPropagation();
+          openFilenameModal("rename", idx);
+        };
+        tab.appendChild(renameBtn);
+
+        tab.onclick = () => {
+          state.activeIndex = idx;
+          renderTabs();
+          updateEditorView();
+        };
+        if (state.files.length > 1) {
+          const close = document.createElement("button");
+          close.className = "tab-close";
+          close.type = "button";
+          close.textContent = "×";
+          close.onclick = (e) => {
+            e.stopPropagation();
+            state.files.splice(idx, 1);
+            if (state.activeIndex >= state.files.length) state.activeIndex = state.files.length - 1;
+            renderTabs();
+            updateEditorView();
+          };
+          tab.appendChild(close);
+        }
+        tabBar.appendChild(tab);
+      });
+    }
+
+    function appendLog(text, cls = "out-stdout") {
+      const div = document.createElement("div");
+      div.className = cls;
+      div.textContent = text;
+      termOut.appendChild(div);
+      termOut.scrollTop = termOut.scrollHeight;
+    }
+
+    function saveHistory(file) {
+      state.history.unshift({
+        filename: file.name,
+        code: file.content,
+        timestamp: new Date().toLocaleTimeString()
+      });
+      state.history = state.history.slice(0, 15);
+      localStorage.setItem("nova_history", JSON.stringify(state.history));
+    }
+
+    function runAction(execute, targetIndex = state.activeIndex) {
+      const file = state.files[targetIndex];
+      termOut.innerHTML = "";
+      appendLog(`$ nova compile ${file.name}`, "out-cmd");
+      const t0 = performance.now();
+      try {
+        const compiled = compileNova(file.content);
+        const compileMs = (performance.now() - t0).toFixed(2);
+        appendLog(`Compiled ${compiled.functions.size} function(s) -> ${file.name}.out (${compileMs} ms)`, "out-ok");
+
+        if (execute) {
+          appendLog(`$ nova run ${file.name}.out`, "out-cmd");
+          const t1 = performance.now();
+          const lines = executeNova(compiled);
+          const runMs = (performance.now() - t1).toFixed(2);
+          lines.forEach((l) => appendLog(l, "out-stdout"));
+          appendLog("", "out-info");
+          appendLog(`Process exited with code 0 (${runMs} ms)`, "out-ok");
+          termMeta.textContent = `Exit 0 · ${compileMs} ms compile · ${runMs} ms run`;
+        } else {
+          appendLog("Process exited with code 0", "out-ok");
+          termMeta.textContent = `Compiled · ${compileMs} ms`;
+        }
+        saveHistory(file);
+      } catch (err) {
+        const errMs = (performance.now() - t0).toFixed(2);
+        appendLog(`nova: error: ${err.message}`, "out-err");
+        appendLog("Process exited with code 1", "out-err");
+        termMeta.textContent = `Exit 1 · ${errMs} ms`;
+      }
+    }
+
+    codeInput.addEventListener("input", () => {
+      state.files[state.activeIndex].content = codeInput.value;
+      updateEditorView();
+    });
+
+    codeInput.addEventListener("scroll", () => {
+      codeHighlight.scrollTop = codeInput.scrollTop;
+      codeHighlight.scrollLeft = codeInput.scrollLeft;
+      gutter.scrollTop = codeInput.scrollTop;
+    });
+
+    codeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = codeInput.selectionStart;
+        const end = codeInput.selectionEnd;
+        const val = codeInput.value;
+        codeInput.value = val.slice(0, start) + "    " + val.slice(end);
+        codeInput.selectionStart = codeInput.selectionEnd = start + 4;
+        state.files[state.activeIndex].content = codeInput.value;
+        updateEditorView();
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runAction(true);
+      }
+    });
+
+    document.getElementById("btn-run").onclick = () => runAction(true);
+    document.getElementById("btn-compile").onclick = () => runAction(false);
+
+    document.getElementById("btn-new").onclick = () => openFilenameModal("new");
+    document.getElementById("btn-close-filename").onclick = closeFilenameModal;
+    document.getElementById("btn-cancel-filename").onclick = closeFilenameModal;
+    document.getElementById("btn-confirm-filename").onclick = submitFilenameModal;
+    filenameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitFilenameModal();
+      } else if (e.key === "Escape") {
+        closeFilenameModal();
+      }
+    });
+
+    document.getElementById("btn-import").onclick = () => filePicker.click();
+    filePicker.onchange = async (e) => {
+      for (const f of e.target.files) {
+        const text = await f.text();
+        state.files.push({ name: f.name, content: text });
+        state.activeIndex = state.files.length - 1;
+      }
+      filePicker.value = "";
+      renderTabs();
+      updateEditorView();
+    };
+
+    document.getElementById("btn-restart").onclick = () => {
+      termOut.innerHTML = "";
+      appendLog("Nova session restarted. Ready.", "out-info");
+      termMeta.textContent = "Ready";
+    };
+
+    document.getElementById("btn-history").onclick = () => {
+      historyList.innerHTML = "";
+      if (!state.history.length) {
+        historyList.innerHTML = `<div class="out-info">No execution history yet.</div>`;
+      } else {
+        state.history.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "history-item";
+          row.innerHTML = `<span class="history-name">${escapeHtml(item.filename)}</span><span class="history-time">${escapeHtml(item.timestamp)}</span>`;
+          row.onclick = () => {
+            state.files.push({ name: item.filename, content: item.code });
+            state.activeIndex = state.files.length - 1;
+            renderTabs();
+            updateEditorView();
+            historyModal.classList.remove("open");
+          };
+          historyList.appendChild(row);
+        });
+      }
+      historyModal.classList.add("open");
+    };
+
+    document.getElementById("btn-close-history").onclick = () => historyModal.classList.remove("open");
+
+    document.getElementById("btn-share").onclick = async () => {
+      const file = state.files[state.activeIndex];
+      try {
+        const res = await fetch("/api/share", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, code: file.content })
+        });
+        if (!res.ok) throw new Error("Share endpoint unavailable");
+        const { id } = await res.json();
+        const shareUrl = `${location.origin}?snippet=${id}`;
+        await navigator.clipboard?.writeText(shareUrl).catch(() => {});
+        appendLog(`Shared snippet: ${shareUrl}`, "out-ok");
+      } catch {
+        appendLog("Share API requires Cloudflare Workers + KV deployment (wrangler dev / deploy).", "out-info");
+      }
+    };
+
+    async function loadSharedSnippetIfPresent() {
+      const id = new URLSearchParams(location.search).get("snippet");
+      if (!id) return;
+      try {
+        const res = await fetch(`/api/snippet/${encodeURIComponent(id)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.code) {
+          state.files = [{ name: data.filename || "shared.nova", content: data.code }];
+          state.activeIndex = 0;
+          renderTabs();
+          updateEditorView();
+        }
+      } catch {
+        // Ignore offline/local static preview
+      }
+    }
+
+    renderTabs();
+    updateEditorView();
+    loadSharedSnippetIfPresent().then(() => {
+      const demoIdx = state.files.findIndex((f) => f.name === "demo.nova");
+      if (demoIdx !== -1 && state.files[0].name === "file.nova") {
+        runAction(true, demoIdx);
+      } else {
+        runAction(true, state.activeIndex);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.out
+*.exe
+.DS_Store
