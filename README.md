@@ -5,6 +5,8 @@
 
 **Nova** (`.nova`) is a fast, clean, indentation-based programming language designed to combine **Python-like readability** with **low-memory native execution** and **built-in AI/vector primitives**. Instead of wrapping numbers in heavy runtime objects, Nova infers types ahead of time and lowers vector operations into flat, contiguous memory structures.
 
+**Live Web Playground:** https://nova-playground.varun-c12502.workers.dev
+
 ---
 
 ## Why Nova?
@@ -117,7 +119,11 @@ let score = query |> normalize() |> dot_product(doc)
 
 ## Getting Started (Web Playground & Local CLI)
 
-### Option A: Local Web Playground + Worker API
+### Option A: Live Web Playground (Cloudflare)
+
+Open **https://nova-playground.varun-c12502.workers.dev** — no installation required. Use `file.nova` to write your own code, `demo.nova` to run the built-in AI vector similarity & calculator demo, and **Share** to generate persistent snippet links.
+
+### Option B: Local Web Playground + Worker API
 
 ```bash
 npm install
@@ -126,7 +132,7 @@ npm run dev
 
 Open `http://localhost:8787` to use the Black & Gold Nova Web Playground (`file.nova` for your code, `demo.nova` for the sample program).
 
-### Option B: Local CLI Compiler
+### Option C: Local CLI Compiler
 
 ```bash
 # Compile a Nova program into a native executable
@@ -136,7 +142,7 @@ python compiler/novac.py examples/test.nova
 ./examples/test.out
 ```
 
-### Option C: Deploy to Cloudflare
+### Option D: Deploy to Cloudflare
 
 1. Create a KV namespace and update `id` in `wrangler.toml`:
    ```bash
